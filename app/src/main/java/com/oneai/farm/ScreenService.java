@@ -1,0 +1,11 @@
+package com.oneai.farm;
+import android.accessibilityservice.AccessibilityService;
+import android.view.*;import android.view.accessibility.*;import android.os.Bundle;import android.widget.*;import android.graphics.PixelFormat;
+public class ScreenService extends AccessibilityService {
+ static ScreenService instance; WindowManager wm; LinearLayout panel;
+ public void onServiceConnected(){instance=this;wm=(WindowManager)getSystemService(WINDOW_SERVICE);panel=new LinearLayout(this);Button paste=new Button(this);paste.setText("Insert prompt");paste.setOnClickListener(v->insert());panel.addView(paste);Button stop=new Button(this);stop.setText("STOP");stop.setOnClickListener(v->{status("Stopped");getSharedPreferences("farm",0).edit().remove("pending").apply();disableSelf();});panel.addView(stop);WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;wm.addView(panel,p);panel.setVisibility(View.GONE);}
+ void status(String s){getSharedPreferences("farm",0).edit().putString("status",s).apply();}
+ public void onAccessibilityEvent(AccessibilityEvent e){if(panel!=null)panel.setVisibility(e.getPackageName()!=null&&"com.android.chrome".contentEquals(e.getPackageName())?View.VISIBLE:View.GONE);}
+ void insert(){String prompt=getSharedPreferences("farm",0).getString("pending","");if(prompt.isEmpty()){status("No pending prompt");return;}AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)return;try{if(!"com.android.chrome".contentEquals(root.getPackageName()))return;AccessibilityNodeInfo n=root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);if(n==null){status("Focus the Meta AI prompt field first");return;}try{if(!n.isEditable()||n.isPassword()){status("Field is not eligible");return;}Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,prompt);status(n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b)?"Prompt inserted; review and submit manually":"Insertion unavailable; paste manually");}finally{n.recycle();}}finally{root.recycle();}}
+ public void onInterrupt(){} public void onDestroy(){if(panel!=null){wm.removeView(panel);panel=null;}instance=null;super.onDestroy();}
+}

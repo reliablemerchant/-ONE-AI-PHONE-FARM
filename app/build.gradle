@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' }
 android { namespace 'com.oneai.farm'; compileSdk 34
- defaultConfig { applicationId 'com.oneai.farm'; minSdk 26; targetSdk 34; versionCode 9; versionName '9.0' }
+ defaultConfig { applicationId 'com.oneai.farm'; minSdk 26; targetSdk 34; versionCode 10; versionName '10.0' }
 }
